@@ -126,8 +126,8 @@ const Controls = ({
         });
     } else {
       // Browser mode: single WASM engine, no selection needed
-      setEngines(['Stockfish 18 (WASM)']);
-      setSelectedEngine('Stockfish 18 (WASM)');
+      setEngines(['Stockfish 19 (WASM)']);
+      setSelectedEngine('Stockfish 19 (WASM)');
     }
   }, [backendUrl, engineMode]);
 

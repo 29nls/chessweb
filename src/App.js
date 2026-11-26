@@ -11,11 +11,12 @@ import AppLayout from './components/AppLayout';
 import LandingScreen from './LandingScreen';
 
 // Lazy-load heavy page components to reduce initial bundle size
-const AnalysisPage = lazy(() => import('./pages/AnalysisPage'));
-const OnlinePage = lazy(() => import('./pages/OnlinePage'));
-const PuzzlePage = lazy(() => import('./pages/PuzzlePage'));
-const PuzzleRushPage = lazy(() => import('./pages/PuzzleRushPage'));
-const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const AnalysisPage = lazy(() => import('./features/analysis').then((m) => ({ default: m.AnalysisPage })));
+const OnlinePage = lazy(() => import('./features/online').then((m) => ({ default: m.OnlinePage })));
+const PuzzlePage = lazy(() => import('./features/puzzles').then((m) => ({ default: m.PuzzlePage })));
+const PuzzleRushPage = lazy(() => import('./features/puzzles').then((m) => ({ default: m.PuzzleRushPage })));
+const HistoryPage = lazy(() => import('./features/history').then((m) => ({ default: m.HistoryPage })));
+
 
 // ── 404 Not Found page ──
 const NotFound = () => (

@@ -153,14 +153,14 @@ const LandingScreen = () => {
         <h1>ChessWeb</h1>
         <p className="tagline">
           Play, analyze, and review chess in the browser.
-          Stockfish 18 runs locally, so no analysis leaves your machine.
+          Stockfish 19 runs locally, so no analysis leaves your machine.
         </p>
       </header>
 
       <section className="landing-cards" aria-label="Game modes">
         <LandingCard
           title="Analysis Mode"
-          description={`Play both sides locally. Stockfish 18 evaluates every move at depth 20 by default, with multi-variation lines you can click through.`}
+          description={`Play both sides locally. Stockfish 19 evaluates every move at depth 20 by default, with multi-variation lines you can click through.`}
           icon={<Cpu size={22} />}
           visual={<EvalBarMockup />}
           keyboardHint="1"
@@ -216,7 +216,7 @@ const LandingScreen = () => {
 
       <footer className="landing-footer">
         <span className="powered-by">
-          <Cpu size={14} /> Stockfish 18, self-hosted
+          <Cpu size={14} /> Stockfish 19, self-hosted
         </span>
         <div className="footer-links">
           <span>Press keys 1 to 5 to navigate</span>

@@ -1,11 +1,11 @@
 # ChessWeb
 
-ChessWeb is a web-based chess application that allows users to play against a powerful chess engine (Stockfish 18 WASM), analyze positions, play online multiplayer, and explore game variations. It features a clean, modern interface built with React.
+ChessWeb is a web-based chess application that allows users to play against a powerful chess engine (Stockfish 19 WASM), analyze positions, play online multiplayer, and explore game variations. It features a clean, modern interface built with React.
 
 ## Features
 
 - **Interactive Chessboard:** Play moves, undo/redo, and reset games with drag-and-drop support.
-- **Engine Integration:** Stockfish 18 WASM runs entirely in the browser — no server needed.
+- **Engine Integration:** Stockfish 19 WASM runs entirely in the browser — no server needed.
 - **Move Classification:** Real-time classification of moves (Brilliant, Great, Best, Excellent, Good, Inaccuracy, Miss, Mistake, Blunder).
 - **Opening Explorer:** Explore common opening lines with evaluation.
 - **Online Multiplayer:** Play against friends via Supabase Realtime (websockets).
@@ -34,7 +34,7 @@ ChessWeb is a web-based chess application that allows users to play against a po
 
 - **Frontend:** React 19, JavaScript (ES6+)
 - **Chess Logic:** `chess.js` library
-- **Chess Engine:** Stockfish 18 (WASM, runs in-browser)
+- **Chess Engine:** Stockfish 19 (WASM, runs in-browser)
 - **Online Multiplayer:** Supabase Realtime (websockets + presence)
 - **Styling:** Custom CSS with CSS variables for theming
 - **Deployment:** Vercel (including Speed Insights & Web Analytics)

@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 // These headers are only sent by the production/Vercel server, not by
 // `npm start` (CRA dev server). So this test is skipped when run locally and
 // runs on a deployment that serves the headers. Swapping in the multi-threaded
-// engine build (public/stockfish/stockfish-18*.{js,wasm,worker.js} + nn-*.nnue)
+// engine build (public/stockfish/stockfish-19*.{js,wasm,worker.js} + nn-*.nnue)
 // is the next step.
 test('page is cross-origin isolated (enables SharedArrayBuffer)', async ({ page }) => {
   await page.goto('/');

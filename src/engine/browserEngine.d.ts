@@ -21,5 +21,7 @@ export interface BrowserEngine {
   onReady(cb: () => void): () => void;
 }
 
+export function createBrowserEngine(): BrowserEngine;
+
 export const browserEngine: BrowserEngine;
 export default browserEngine;

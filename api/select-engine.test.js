@@ -47,12 +47,12 @@ function createMocks({ method = 'POST', headers = {}, body = {} } = {}) {
 
 describe('/api/select-engine', () => {
   test('selects a valid engine', async () => {
-    const { req, res } = createMocks({ body: { engine: 'Stockfish 18' } });
+    const { req, res } = createMocks({ body: { engine: 'Stockfish 19' } });
     await handler(req, res);
     expect(res.statusCode).toBe(200);
     expect(res.jsonData).toEqual({
-      message: 'Engine selected: Stockfish 18',
-      engine: 'Stockfish 18',
+      message: 'Engine selected: Stockfish 19',
+      engine: 'Stockfish 19',
     });
   });
 
@@ -96,7 +96,7 @@ describe('/api/select-engine', () => {
     for (let i = 0; i < 25; i++) {
       const { req, res } = createMocks({
         headers: { 'x-forwarded-for': ip },
-        body: { engine: 'Stockfish 18' },
+        body: { engine: 'Stockfish 19' },
       });
       await handler(req, res);
       lastRes = res;
@@ -108,7 +108,7 @@ describe('/api/select-engine', () => {
   test('handles array-style x-forwarded-for header', async () => {
     const { req, res } = createMocks({
       headers: { 'x-forwarded-for': ['1.2.3.4', '5.6.7.8'] },
-      body: { engine: 'Stockfish 18' },
+      body: { engine: 'Stockfish 19' },
     });
     await handler(req, res);
     expect(res.statusCode).toBe(200);
@@ -117,7 +117,7 @@ describe('/api/select-engine', () => {
   test('rejects non-JSON content type', async () => {
     const { req, res } = createMocks({
       headers: { 'content-type': 'text/plain' },
-      body: { engine: 'Stockfish 18' },
+      body: { engine: 'Stockfish 19' },
     });
     await handler(req, res);
     expect(res.statusCode).toBe(415);

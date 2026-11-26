@@ -32,7 +32,7 @@ function validateEngineSelection(value) {
  * on the backend server.
  */
 const AVAILABLE_ENGINES = [
-  'Stockfish 18',
+  'Stockfish 19',
   'Stockfish 17',
   'Lichess Cloud Engine',
 ];

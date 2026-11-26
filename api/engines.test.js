@@ -35,7 +35,7 @@ describe('/api/engines', () => {
     const { req, res } = createMocks();
     await handler(req, res);
     expect(res.statusCode).toBe(200);
-    expect(res.jsonData).toEqual(['Stockfish 18', 'Stockfish 17', 'Lichess Cloud Engine']);
+    expect(res.jsonData).toEqual(['Stockfish 19', 'Stockfish 17', 'Lichess Cloud Engine']);
     expect(res.headers['X-RateLimit-Limit']).toBe('30');
     expect(Number(res.headers['X-RateLimit-Remaining'])).toBeGreaterThanOrEqual(0);
   });

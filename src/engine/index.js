@@ -6,25 +6,37 @@
 //   'browser' (default) -> self-contained, no backend (works on Vercel)
 //   'backend'           -> original Socket.IO + Node backend
 import { io } from 'socket.io-client';
-import browserEngine from './browserEngine';
+import { createBrowserEngine } from './browserEngine';
 import { isGoCommand } from './uciUtil';
+import { createSearchTracker } from './searchTracker';
 
 export function createEngine(mode = 'browser', backendUrl) {
   if (mode === 'backend') {
     const socket = io(backendUrl);
     const outputListeners = new Set();
-    let searchIdCounter = 0;
-    let currentSearchId = null;
-    let isSearching = false;
+    const tracker = createSearchTracker();
 
     socket.on('stockfish_output', (d) =>
-      outputListeners.forEach((l) => l({ ...d, searchId: d.searchId ?? currentSearchId }))
+      outputListeners.forEach((l) => l({ ...d, searchId: d.searchId ?? tracker.currentSearchId }))
     );
     socket.on('stockfish_error', (e) =>
-      outputListeners.forEach((l) => l({ type: 'error', message: e, searchId: currentSearchId }))
+      outputListeners.forEach((l) => l({ type: 'error', message: e, searchId: tracker.currentSearchId }))
     );
 
     return {
+      start() {
+        if (!socket.connected) {
+          socket.connect();
+        }
+      },
+      stop() {
+        if (tracker.isSearching && socket.connected) {
+          socket.emit('command', 'stop');
+          tracker.markStopped();
+        }
+        socket.disconnect();
+        outputListeners.clear();
+      },
       onConnect(cb) {
         socket.on('connect', cb);
       },
@@ -32,20 +44,20 @@ export function createEngine(mode = 'browser', backendUrl) {
         if (!socket.connected) return null;
 
         // Cancel any running search before starting a new one or switching positions.
-        if (isGoCommand(cmd) && isSearching) {
+        if (isGoCommand(cmd) && tracker.isSearching) {
           socket.emit('command', 'stop');
         }
 
         socket.emit('command', cmd);
 
         if (isGoCommand(cmd)) {
-          isSearching = true;
-          currentSearchId = ++searchIdCounter;
-          return currentSearchId;
+          const id = tracker.reserve();
+          tracker.activate(id);
+          return id;
         }
 
         if (cmd === 'stop' || cmd === 'ucinewgame') {
-          isSearching = false;
+          tracker.markStopped();
         }
 
         return null;
@@ -55,19 +67,19 @@ export function createEngine(mode = 'browser', backendUrl) {
         return () => outputListeners.delete(cb);
       },
       disconnect() {
-        // Stop any active search before disconnecting to prevent the server
-        // from continuing to analyze after the client leaves.
-        if (isSearching && socket.connected) {
-          socket.emit('command', 'stop');
-          isSearching = false;
-        }
-        socket.disconnect();
-        outputListeners.clear();
+        this.stop();
       },
     };
   }
 
+  const browserEngine = createBrowserEngine();
   return {
+    start() {
+      browserEngine.start();
+    },
+    stop() {
+      browserEngine.stop();
+    },
     onConnect(cb) {
       return browserEngine.onReady(cb);
     },

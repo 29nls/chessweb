@@ -48,6 +48,10 @@ export type EngineOutput = EngineInfo | EngineBestMove | EngineError;
 
 /** Engine facade returned by createEngine. */
 export interface Engine {
+  /** Start/connect the engine (idempotent). */
+  start(): void;
+  /** Stop/disconnect the engine and release resources. */
+  stop(): void;
   /** Register a callback to run once the engine is ready/connected. */
   onConnect(cb: () => void): void;
   /**
@@ -57,6 +61,6 @@ export interface Engine {
   sendCommand(command: string): number | undefined;
   /** Register a callback for engine output. Returns an unsubscribe function. */
   onOutput(cb: (data: EngineOutput) => void): () => void;
-  /** Tear down the engine connection/worker. */
+  /** Tear down the engine connection/worker. (Alias of stop.) */
   disconnect(): void;
 }

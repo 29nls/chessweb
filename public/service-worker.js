@@ -10,8 +10,8 @@ const CACHE_NAME = 'chessweb-v2';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
-  '/stockfish/stockfish-18-lite-single.js',
-  '/stockfish/stockfish-18-lite-single.wasm',
+     '/stockfish/stockfish-19-lite-single.js',
+   '/stockfish/stockfish-19-lite-single.wasm',
   '/sound/capture.ogg',
   '/sound/castle.ogg',
   '/sound/game-end.ogg',
