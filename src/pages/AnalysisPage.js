@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { Chess } from 'chess.js';
 import { toast } from 'react-toastify';
 import { Zap, BarChart2, Play } from 'react-feather';
@@ -6,7 +6,7 @@ import Modal from '../Modal';
 import AccessibleDialog from '../AccessibleDialog';
 import MoveHistory from '../MoveHistory';
 import { useChessEngine } from '../hooks/useChessEngine';
-import { useGameHistory } from '../hooks/useGameHistory';
+import { useVariationTree } from '../hooks/useVariationTree';
 import { useLoadingSequence } from '../hooks/useLoadingSequence';
 import { AnalysisSkeleton, BoardSkeleton, PanelSkeleton, MoveHistorySkeleton } from '../components/SkeletonLoader';
 import ErrorBoundary from '../ErrorBoundary';
@@ -85,10 +85,10 @@ export default function AnalysisPage() {
   })();
 
   // ── Custom Hooks ─────────────────────────────────────────
-  const history = useGameHistory();
+  const history = useVariationTree();
 
   const handleBestMove = useCallback((gameCopy, moveResult) => {
-    history.applyMove(gameCopy, moveResult, history.historyPointer, history.moves);
+    history.applyMove(moveResult);
     playMoveSound(moveResult, gameCopy);
     if (gameCopy.isCheckmate()) {
       const winner = gameCopy.turn() === 'w' ? 'Black' : 'White';
@@ -200,8 +200,7 @@ export default function AnalysisPage() {
     playMoveSound(move, gameCopy);
 
     const newFen = gameCopy.fen();
-    history.applyMove(gameCopy, move, history.historyPointer, history.moves);
-    history.pushHistory(newFen, history.historyPointer, history.moveHistory);
+    history.applyMove(move);
     engine.sliceClassifications(history.historyPointer);
     engine.sendCommand(`position fen ${newFen}`);
 
@@ -250,12 +249,11 @@ export default function AnalysisPage() {
   const undoMove = () => {
     // Bugfix: history tidak punya moveClassifications — pakai engine
     engine.sliceClassifications(engine.moveClassifications.length - 1);
-    history.undo(history.historyPointer, history.moveHistory, history.moves, engine.sendCommand);
+    history.undo();
   };
 
   const redoMove = () => {
-    const result = history.redo(history.historyPointer, history.moveHistory, history.moves, engine.sendCommand);
-    if (result.addLabel) engine.addClassification(result.addLabel);
+    history.redo();
   };
 
   // ── Auto-save game to DB when it ends ──
@@ -304,10 +302,27 @@ export default function AnalysisPage() {
 
   const jumpToMove = (moveIndex) => {
     // Navigate to a specific move in the history
-    if (moveIndex >= 0 && moveIndex < history.moveHistory.length) {
-      history.jumpToMove(moveIndex, history.moveHistory, history.moves, engine.sendCommand);
+    if (moveIndex >= 0 && moveIndex < history.historyPointer) {
+      history.jumpToMove(moveIndex);
     }
   };
+
+  /**
+   * Variations to show beside the main line: for ply i, the alternative moves
+   * recorded at the same node the main line went through. Rows are keyed by
+   * the main-line ply they branch from, so MoveHistory just looks them up.
+   */
+  const variationRows = useMemo(() => {
+    const rows = [];
+    history.path.forEach((nodeId, ply) => {
+      const parent = ply === 0 ? 0 : history.path[ply - 1];
+      const siblings = history.tree.nodes[parent].children
+        .filter((id) => id !== nodeId)
+        .map((id) => ({ san: history.tree.nodes[id].san, idx: id, fromPly: parent, side: ply % 2 === 0 ? 'w' : 'b' }));
+      rows[ply] = siblings;
+    });
+    return rows;
+  }, [history.path, history.tree]);
 
   /**
    * Play a sequence of PV (principal variation) moves from the engine.
@@ -339,15 +354,8 @@ export default function AnalysisPage() {
     if (moveResults.length === 0) return;
 
     // Batch apply all moves at once via the sequence function
-    history.applyMoveSequence(
-      currentGame,
-      moveResults,
-      history.historyPointer,
-      history.moves,
-      history.moveHistory,
-      engine.sendCommand
-    );
-  }, [history, engine]);
+    moveResults.forEach((r) => history.applyMove(r));
+  }, [history]);
 
   const flipBoard = () => setBoardOrientation((p) => (p === 'white' ? 'black' : 'white'));
 
@@ -359,16 +367,57 @@ export default function AnalysisPage() {
   const SHORTCUTS = [
     { key: '←', action: 'Undo last move' },
     { key: '→', action: 'Redo next move' },
+    { key: 'Home', action: 'Jump to start position' },
+    { key: 'End', action: 'Jump to current line' },
+    { key: 'Ctrl+Z', action: 'Undo last move' },
+    { key: 'Ctrl+Y', action: 'Redo next move' },
     { key: 'R', action: 'Reset / New game' },
     { key: 'F', action: 'Flip board orientation' },
     { key: 'Click move', action: 'Jump to position in move history' },
+    { key: 'Click PV', action: 'Play engine line up to that move' },
   ];
+
+  // ── Persist position so a reload/back lands where the user left off ──
+  // The board lives in ?pos=<fen>.
+  const hasRestoredRef = useRef(false);
+
+  // Restore once on mount, before the shared-PGN import takes over.
+  useEffect(() => {
+    if (hasRestoredRef.current) return;
+    hasRestoredRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('pgn') || params.get('fen')) return; // explicit link wins
+    const fenFromUrl = params.get('pos');
+    if (fenFromUrl) {
+      try {
+        const normalized = new Chess(fenFromUrl).fen();
+        history.importFen(normalized);
+      } catch (err) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+    // Mount only: the URL has no sendCommand yet, so the engine is synced by
+    // the effect that follows the position (history.fen) instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Mirror the position into ?pos=<fen>; declared after the restore effect. */
+  useEffect(() => {
+    window.history.replaceState({}, document.title, `/analysis?pos=${encodeURIComponent(history.fen)}`);
+  }, [history.fen]);
 
   // ── Keyboard Shortcuts ────────────────────────────────────
   const keyHandlers = useRef({});
   const modalStateRef = useRef(false);
   modalStateRef.current = showFenModal || showPgnModal || showResetConfirm || promotionPending !== null || showShortcutGuide;
-  keyHandlers.current = { undoMove, redoMove, requestReset, flipBoard };
+  keyHandlers.current = {
+    undoMove,
+    redoMove,
+    requestReset,
+    flipBoard,
+    jumpToStart: () => history.jumpToMove(0),
+    jumpToEnd: () => history.jumpToMove(history.historyPointer),
+  };
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -377,9 +426,14 @@ export default function AnalysisPage() {
       if (modalStateRef.current) return;
 
       const h = keyHandlers.current;
+      const mod = e.ctrlKey || e.metaKey;
       switch (e.key) {
-        case 'ArrowLeft': e.preventDefault(); h.undoMove(); break;
-        case 'ArrowRight': e.preventDefault(); h.redoMove(); break;
+        case 'ArrowLeft': e.preventDefault(); if (mod) h.jumpToStart(); else h.undoMove(); break;
+        case 'ArrowRight': e.preventDefault(); if (mod) h.jumpToEnd(); else h.redoMove(); break;
+        case 'Home': e.preventDefault(); h.jumpToStart(); break;
+        case 'End': e.preventDefault(); h.jumpToEnd(); break;
+        case 'z': case 'Z': if (mod) { e.preventDefault(); h.undoMove(); } break;
+        case 'y': case 'Y': if (mod) { e.preventDefault(); h.redoMove(); } break;
         case 'r': case 'R': e.preventDefault(); h.requestReset(); break;
         case 'f': case 'F': e.preventDefault(); h.flipBoard(); break;
         case '?': e.preventDefault(); setShowShortcutGuide(p => !p); break;
@@ -401,7 +455,7 @@ export default function AnalysisPage() {
     if (!validation.valid) {
       console.warn('Failed to import FEN:', validation.error);
       toast.error(validation.error || 'Invalid FEN string.');
-      return;
+      return; // rejected before importFen, so its own validation path is skipped
     }
 
     try {
@@ -562,6 +616,7 @@ export default function AnalysisPage() {
             classifications={engine.moveClassifications}
             currentMoveIndex={history.historyPointer}
             onJumpToMove={jumpToMove}
+            variations={variationRows}
           />
         </Suspense>
 

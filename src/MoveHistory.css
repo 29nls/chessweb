@@ -359,6 +359,11 @@ button.move-cell:focus-visible,
     max-height: 300px;
   }
 
+  /* Variations are optional context on a phone-sized screen; keep the main line reachable. */
+  .variation-row {
+    display: none;
+  }
+
   .move-row {
     grid-template-columns: 30px 1fr 1fr;
     font-size: 0.75em;
@@ -402,4 +407,38 @@ button.move-cell:focus-visible,
   .tree-opening-eco {
     display: none;
   }
+}
+
+/* Variations tried at a ply — same column rhythm as a main row */
+.variation-row {
+  grid-template-columns: 36px 1fr;
+  font-size: 0.85em;
+  color: var(--text-secondary);
+}
+
+.variation-row .move-number {
+  opacity: 0.6;
+}
+
+.variation-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.variation-move {
+  background: none;
+  border: 1px dashed var(--border-color);
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.variation-move:hover,
+.variation-move:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
 }

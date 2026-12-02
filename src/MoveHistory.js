@@ -31,7 +31,7 @@ function useBranchData(moves) {
   }, [moves]);
 }
 
-const MoveHistory = ({ moves, classifications, currentMoveIndex = -1, onJumpToMove }) => {
+const MoveHistory = ({ moves, classifications, currentMoveIndex = -1, onJumpToMove, variations = [] }) => {
   const scrollRef = React.useRef(null);
   const prevActiveRef = React.useRef(currentMoveIndex);
   const [searchQuery, setSearchQuery] = useState('');
@@ -196,6 +196,25 @@ const MoveHistory = ({ moves, classifications, currentMoveIndex = -1, onJumpToMo
         </div>
         {displayRows.map((row) => (
           <React.Fragment key={row.number}>
+            {/* Variations row — alternative lines tried at this ply */}
+            {variations[row.white.idx] && variations[row.white.idx].length > 0 && (
+              <div className="move-row variation-row" role="row">
+                <div className="move-number" role="cell" aria-hidden="true">~</div>
+                <div role="cell" className="variation-cells">
+                  {variations[row.white.idx].map((v) => (
+                    <button
+                      key={`w${v.fromPly}-${v.san}`}
+                      type="button"
+                      className="variation-move"
+                      aria-label={`Variation at move ${row.number} (white): ${v.san}`}
+                      onClick={() => onJumpToMove?.(v.idx)}
+                    >
+                      {row.number}{v.side === 'b' ? '...' : '.'} {v.san}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {/* Main move row */}
             <div
               className={`move-row tree-main-row ${row.white.idx === currentMoveIndex ? 'move-row-active' : ''}`}

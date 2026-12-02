@@ -33,14 +33,16 @@ jest.mock('../hooks/useChessEngine', () => ({
   }),
 }));
 
-jest.mock('../hooks/useGameHistory', () => ({
-  useGameHistory: () => ({
+jest.mock('../hooks/useVariationTree', () => ({
+  useVariationTree: () => ({
     fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
     moves: [],
     moveHistory: ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'],
     historyPointer: 0,
     game: new (require('chess.js').Chess)(),
     lastMove: null,
+    path: [],
+    tree: { nodes: [{ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', san: null, parent: -1, children: [], cls: null }], pointer: 0 },
     applyMove: () => {},
     applyMoveSequence: () => {},
     undo: () => {},
