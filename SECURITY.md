@@ -29,3 +29,15 @@ ChessWeb handles the following sensitive areas:
 - **Chat messages**: Sanitized input to prevent XSS
 
 The application uses Content Security Policy headers and input sanitization to mitigate common web vulnerabilities.
+
+### Content Security Policy and the WASM engine
+
+The CSP is set in `vercel.json` and must include `'wasm-unsafe-eval'` in `script-src`:
+
+```
+script-src 'self' 'wasm-unsafe-eval'
+```
+
+Browsers treat WebAssembly compilation and instantiation as script evaluation, so the Stockfish worker fails with a `CompileError` (and the engine aborts) under a bare `script-src 'self'`. `'wasm-unsafe-eval'` grants only WASM; it does not enable `eval()` or `new Function()` for JavaScript, and the engine build has no such call sites. Do not replace it with `'unsafe-eval'`, which is broader, and do not drop it.
+
+This only applies to deployments that serve these headers. Any static archive or offline copy that ships its own `vercel.json` needs the same directive to run the engine.
